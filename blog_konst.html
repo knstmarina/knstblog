@@ -1,0 +1,378 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мой блог о растениях 🌿</title>
+<style>
+  /* ===== Общие стили страницы ===== */
+  body {
+    margin: 0;
+    font-family: "Segoe UI", sans-serif;
+    background: #f3f7f4;
+    color: #333;
+  }
+
+  /* ===== Шапка ===== */
+  header {
+    background: #2f5241;
+    color: #fff;
+    padding: 15px;
+    text-align: center;
+    position: relative;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.6em;
+  }
+
+  /* ===== Навигация ===== */
+  nav {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 10px;
+  }
+  nav a {
+    color: #fff;
+    text-decoration: none;
+  }
+
+  /* ===== Кнопка-бургер (для мобильных) ===== */
+  .burger {
+    display: none;
+    position: absolute;
+    right: 15px;
+    top: 20px;
+    font-size: 24px;
+    cursor: pointer;
+  }
+
+  /* ===== Главный контент ===== */
+  main { padding: 20px; }
+
+  /* ===== Сетка для карточек постов ===== */
+  .post-list {
+    display: grid;
+    gap: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+
+  /* ===== Карточка поста ===== */
+  .post-card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    overflow: hidden;
+    transition: transform 0.3s;
+  }
+  .post-card:hover { transform: scale(1.02); }
+
+  .post-card img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+  }
+  .post-card h2 {
+    padding: 10px;
+    margin: 0;
+    font-size: 1.1em;
+  }
+  .post-card p {
+    padding: 0 10px 10px;
+    margin: 0;
+  }
+
+  /* ===== Кнопки ===== */
+  .btn {
+    display: inline-block;
+    background: #5c876a;
+    color: #fff;
+    padding: 8px 14px;
+    margin: 10px 5px;
+    border-radius: 4px;
+    text-decoration: none;
+    transition: background 0.3s;
+  }
+  .btn:hover { background: #79a388; }
+
+  /* ===== Форма добавления и редактирования ===== */
+  .post-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+  .post-form input, .post-form textarea {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+    resize: vertical;
+  }
+
+  /* ===== Полноценный пост ===== */
+  .post-full img {
+    width: 100%;
+    max-height: 300px;
+    object-fit: cover;
+    border-radius: 6px;
+  }
+  .actions {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+  }
+
+  /* ===== Адаптивность ===== */
+  @media (max-width: 700px) {
+    nav {
+      display: none;
+      flex-direction: column;
+      background: #405d4d;
+      position: absolute;
+      top: 60px;
+      right: 0;
+      left: 0;
+      padding: 10px 0;
+    }
+    nav.active { display: flex; }
+    .burger { display: block; }
+    nav a {
+      padding: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌿 Мой блог о декоративных комнатных растениях</h1>
+
+  <!-- Кнопка-бургер для мобильных -->
+  <span class="burger" onclick="toggleMenu()">☰</span>
+
+  <!-- Главное меню -->
+  <nav id="mainMenu">
+    <a href="#" onclick="showHome()">Главная</a>
+    <a href="#" onclick="showAddForm()">Добавить пост</a>
+    <a href="#" onclick="login()">Войти как администратор</a>
+  </nav>
+</header>
+
+<!-- Зона вывода контента -->
+<main id="app"></main>
+
+<script>
+  /* ===========================
+     🪴 Мобильное меню
+  ============================ */
+  function toggleMenu() {
+    document.getElementById('mainMenu').classList.toggle('active');
+  }
+  function toggleMenuOff() {
+    document.getElementById('mainMenu').classList.remove('active');
+  }
+
+  /* ===========================
+     🔐 Авторизация администратора
+  ============================ */
+  let isAdmin = false;                 // флаг состояния (вошёл админ или нет)
+  const ADMIN_PASSWORD = 'admin123';   // пароль администратора
+
+  function login() {
+    const pwd = prompt("Введите пароль администратора:");
+    if (pwd === ADMIN_PASSWORD) {
+      isAdmin = true;
+      alert("Вы вошли как администратор!");
+      showHome();
+    } else {
+      alert("Неверный пароль.");
+    }
+  }
+
+  /* ===========================
+     💾 Работа с localStorage
+  ============================ */
+  // Получение постов из хранилища
+  function getPosts() {
+    let posts = JSON.parse(localStorage.getItem('posts')) || [];
+
+    // Если хранилище пустое — создаём примерные посты
+    if (posts.length === 0) {
+      posts = getDefaultPosts();
+      savePosts(posts);
+    }
+    return posts;
+  }
+
+  // Сохранение изменений в localStorage
+  function savePosts(posts) {
+    localStorage.setItem('posts', JSON.stringify(posts));
+  }
+
+  // Получить пост по ID
+  function getPostById(id) {
+    return getPosts().find(p => p.id == id);
+  }
+
+  // Удаление поста (только для администратора)
+  function deletePost(id) {
+    if (!isAdmin) return alert("Только администратор может удалять посты!");
+    const posts = getPosts().filter(p => p.id != id);
+    savePosts(posts);
+    showHome();
+  }
+
+  // Примерные посты при первом запуске
+  function getDefaultPosts() {
+    return [
+      {
+        id: Date.now(),
+        title: "Монстера deliciosa 🌿",
+        text: "Монстера — эффектное тропическое растение с крупными разрезанными листьями. Любит рассеянный свет и высокую влажность.",
+        image: "[images.unsplash.com](https://images.unsplash.com/photo-1604228741406-55664e63b1a7?auto=format&fit=crop&w=800&q=80)"
+      },
+      {
+        id: Date.now() + 1,
+        title: "Фикус Бенджамина 🌳",
+        text: "Фикус с густой зелёной кроной очищает воздух и легко формируется обрезкой. Идеален для квартиры или офиса.",
+        image: "[images.unsplash.com](https://images.unsplash.com/photo-1522276498395-f4f68f7f845b?auto=format&fit=crop&w=800&q=80)"
+      },
+      {
+        id: Date.now() + 2,
+        title: "Сансевиерия (Щучий хвост) 🌱",
+        text: "Очень неприхотливое растение, выдерживает сухой воздух и редкий полив. Подходит даже для начинающих цветоводов.",
+        image: "[images.unsplash.com](https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=800&q=80)"
+      }
+    ];
+  }
+
+  /* ===========================
+     📋 Отображение страниц
+  ============================ */
+  const app = document.getElementById('app');
+
+  // Главная страница со списком постов
+  function showHome() {
+    toggleMenuOff();
+    const posts = getPosts();
+    app.innerHTML = `
+      <section class="post-list">
+        ${posts.map(p => `
+          <div class="post-card" data-id="${p.id}">
+            <img src="${p.image}" alt="${p.title}">
+            <h2>${p.title}</h2>
+            <p>${p.text.slice(0, 120)}...</p>
+            <a href="#" class="btn" onclick="showPost(${p.id})">Читать дальше</a>
+          </div>
+        `).join('')}
+      </section>
+    `;
+  }
+
+  // Просмотр отдельного поста
+  function showPost(id) {
+    toggleMenuOff();
+    const post = getPostById(id);
+    if (!post) return;
+    app.innerHTML = `
+      <div class="post-full">
+        <img src="${post.image}" alt="${post.title}">
+        <h2>${post.title}</h2>
+        <p>${post.text}</p>
+
+        <!-- Кнопки доступны только админу -->
+        ${isAdmin ? `
+        <div class="actions">
+          <button class="btn" onclick="showEditForm(${post.id})">Редактировать</button>
+          <button class="btn" onclick="deletePost(${post.id})">Удалить</button>
+        </div>` : ""}
+
+        <a href="#" class="btn" onclick="showHome()">⬅ Назад</a>
+      </div>
+    `;
+  }
+
+  // Форма добавления поста
+  function showAddForm() {
+    toggleMenuOff();
+    if (!isAdmin) return alert("Только администратор может добавлять посты!");
+    app.innerHTML = `
+      <h2>Добавить новый пост</h2>
+      <form id="postForm" class="post-form">
+        <label>Заголовок:<input type="text" id="title" required></label>
+        <label>Описание:<textarea id="text" required></textarea></label>
+        <label>URL изображения:<input type="text" id="image" required></label>
+        <button class="btn" type="submit">Добавить</button>
+      </form>
+    `;
+    document.getElementById('postForm').onsubmit = e => {
+      e.preventDefault();
+      addOrUpdatePost();
+    };
+  }
+
+  // Форма редактирования поста
+  function showEditForm(id) {
+    toggleMenuOff();
+    if (!isAdmin) return alert("Только администратор может редактировать посты!");
+    const post = getPostById(id);
+    if (!post) return;
+    app.innerHTML = `
+      <h2>Редактировать пост</h2>
+      <form id="postForm" class="post-form">
+        <label>Заголовок:<input type="text" id="title" value="${post.title}" required></label>
+        <label>Описание:<textarea id="text" required>${post.text}</textarea></label>
+        <label>URL изображения:<input type="text" id="image" value="${post.image}" required></label>
+        <button class="btn" type="submit">Сохранить</button>
+      </form>
+    `;
+    document.getElementById('postForm').onsubmit = e => {
+      e.preventDefault();
+      addOrUpdatePost(id);
+    };
+  }
+
+  /* ===========================
+     ✏️ Добавление / Редактирование
+  ============================ */
+  function addOrUpdatePost(id = null) {
+    const title = document.getElementById('title').value.trim();
+    const text = document.getElementById('text').value.trim();
+    const image = document.getElementById('image').value.trim();
+
+    // Проверка заполнения всех полей
+    if (!title || !text || !image)
+      return alert('Пожалуйста, заполните все поля!');
+
+    const posts = getPosts();
+
+    // Обновление существующего поста
+    if (id) {
+      const post = posts.find(p => p.id == id);
+      if (post) {
+        post.title = title;
+        post.text = text;
+        post.image = image;
+      }
+    } 
+    // Добавление нового поста
+    else {
+      const newPost = { id: Date.now(), title, text, image };
+      posts.push(newPost);
+    }
+    savePosts(posts);
+    showHome();
+  }
+
+  /* ===========================
+     🚀 Запуск приложения
+  ============================ */
+  showHome();   // при открытии страницы показываем список постов
+</script>
+</body>
+</html>
